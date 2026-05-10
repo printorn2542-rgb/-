@@ -1,0 +1,101 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Auth helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(email) {
+      return isSignedIn() && request.auth.token.email == email && request.auth.token.email_verified == true;
+    }
+    
+    // For this simple app, we'll allow access to authenticated users since it's an admin-only tool for the owner
+    // In a multi-tenant system, we'd check for organization membership.
+    // For now, only the owner (the user who deployed/configured) should access.
+    // We'll use a simple "admin" check or just allow the specific user email.
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.email == "frankbbbaby@gmail.com"; // Hardcoded from user email for security
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Room Validation
+    function isValidRoom(data) {
+      return data.roomNumber is string && data.roomNumber.size() > 0 &&
+             data.floor is string && data.floor.size() > 0 &&
+             data.type in ["Fan", "Air Conditioned"] &&
+             data.rentAmount is number &&
+             data.status in ["Available", "Occupied", "Maintenance"];
+    }
+
+    match /rooms/{roomId} {
+      allow get: if isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidRoom(incoming()) && isValidId(roomId);
+      allow update: if isAdmin() && isValidRoom(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // Tenant Validation
+    function isValidTenant(data) {
+      return data.name is string && data.name.size() > 0 &&
+             data.roomId is string &&
+             data.status in ["Active", "Inactive"];
+    }
+
+    match /tenants/{tenantId} {
+      allow get: if isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidTenant(incoming()) && isValidId(tenantId);
+      allow update: if isAdmin() && isValidTenant(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // Bill Validation
+    function isValidBill(data) {
+      return data.roomId is string &&
+             data.tenantId is string &&
+             data.month is number && data.month >= 1 && data.month <= 12 &&
+             data.year is number &&
+             data.totalAmount is number &&
+             data.status in ["Unpaid", "Paid"];
+    }
+
+    match /bills/{billId} {
+      allow get: if isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidBill(incoming()) && isValidId(billId);
+      allow update: if isAdmin() && isValidBill(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paidAt', 'totalAmount', 'electricityCurrent', 'waterCurrent'])
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Settings Validation
+    function isValidSettings(data) {
+      return data.electricityRate is number &&
+             data.waterRate is number;
+    }
+
+    match /settings/{settingId} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin() && isValidSettings(incoming());
+    }
+  }
+}

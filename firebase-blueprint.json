@@ -1,0 +1,80 @@
+{
+  "entities": {
+    "Room": {
+      "title": "Room",
+      "description": "Information about a dormitory room",
+      "type": "object",
+      "properties": {
+        "roomNumber": { "type": "string" },
+        "floor": { "type": "string" },
+        "type": { "type": "string", "enum": ["Fan", "Air Conditioned"] },
+        "rentAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["Available", "Occupied", "Maintenance"] }
+      },
+      "required": ["roomNumber", "floor", "type", "rentAmount", "status"]
+    },
+    "Tenant": {
+      "title": "Tenant",
+      "description": "Tenant information",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "roomId": { "type": "string" },
+        "joinDate": { "type": "string", "format": "date" },
+        "status": { "type": "string", "enum": ["Active", "Inactive"] }
+      },
+      "required": ["name", "roomId", "status"]
+    },
+    "Bill": {
+      "title": "Bill",
+      "description": "Monthly bill for a room and tenant",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "month": { "type": "number" },
+        "year": { "type": "number" },
+        "rentAmount": { "type": "number" },
+        "electricityCurrent": { "type": "number" },
+        "electricityPrevious": { "type": "number" },
+        "waterCurrent": { "type": "number" },
+        "waterPrevious": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["Unpaid", "Paid"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "paidAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomId", "tenantId", "month", "year", "totalAmount", "status"]
+    },
+    "Settings": {
+      "title": "System Settings",
+      "description": "Global rates for utilities",
+      "type": "object",
+      "properties": {
+        "electricityRate": { "type": "number" },
+        "waterRate": { "type": "number" },
+        "baseWaterFee": { "type": "number" }
+      },
+      "required": ["electricityRate", "waterRate"]
+    }
+  },
+  "firestore": {
+    "/rooms/{roomId}": {
+      "schema": "Room",
+      "description": "Collection of all rooms"
+    },
+    "/tenants/{tenantId}": {
+      "schema": "Tenant",
+      "description": "Collection of all tenants"
+    },
+    "/bills/{billId}": {
+      "schema": "Bill",
+      "description": "Collection of all monthly bills"
+    },
+    "/settings/global": {
+      "schema": "Settings",
+      "description": "Global application settings"
+    }
+  }
+}
